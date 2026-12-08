@@ -1,25 +1,29 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { supabase, ensureAnonymousAuth, generateJoinCode } from '@/lib/supabase';
-import { geocodePlace } from '@/lib/geocode';
-import { ArrowLeft, Globe, Lock } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  supabase,
+  ensureAnonymousAuth,
+  generateJoinCode,
+} from "@/lib/supabase";
+import { geocodePlace } from "@/lib/geocode";
+import { ArrowLeft, Globe, Lock } from "lucide-react";
 
 export default function CreateTripPage() {
   const router = useRouter();
-  const [name, setName] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [currency, setCurrency] = useState('INR');
-  const [adminName, setAdminName] = useState('');
-  const [upiId, setUpiId] = useState('');
+  const [name, setName] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [currency, setCurrency] = useState("INR");
+  const [adminName, setAdminName] = useState("");
+  const [upiId, setUpiId] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setStartDate(new Date().toISOString().slice(0, 10));
@@ -28,7 +32,7 @@ export default function CreateTripPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
@@ -36,7 +40,7 @@ export default function CreateTripPage() {
       const joinCode = generateJoinCode(destination || name);
 
       const { data: trip, error: tripErr } = await supabase
-        .from('trips')
+        .from("trips")
         .insert({
           name: name.trim(),
           join_code: joinCode,
@@ -51,14 +55,15 @@ export default function CreateTripPage() {
         .select()
         .single();
 
-      if (tripErr || !trip) throw new Error(tripErr?.message || 'Failed to create trip');
+      if (tripErr || !trip)
+        throw new Error(tripErr?.message || "Failed to create trip");
 
-      await supabase.from('trip_members').insert({
+      await supabase.from("trip_members").insert({
         trip_id: trip.id,
         user_id: userId,
         display_name: adminName.trim(),
         upi_id: upiId.trim() || null,
-        role: 'admin',
+        role: "admin",
         joined_at: `${startDate}T00:00:00Z`,
       });
 
@@ -68,7 +73,7 @@ export default function CreateTripPage() {
       ]);
 
       const { data: stops } = await supabase
-        .from('stops')
+        .from("stops")
         .insert([
           {
             trip_id: trip.id,
@@ -91,15 +96,15 @@ export default function CreateTripPage() {
 
       if (stops && stops.length === 2) {
         const sorted = stops.sort((a, b) => a.position - b.position);
-        await supabase.from('journey_legs').insert({
+        await supabase.from("journey_legs").insert({
           trip_id: trip.id,
           from_stop_id: sorted[0].id,
           to_stop_id: sorted[1].id,
-          travel_mode: 'train',
+          travel_mode: "train",
         });
       }
 
-      await supabase.from('trip_activity').insert({
+      await supabase.from("trip_activity").insert({
         trip_id: trip.id,
         actor_name: adminName.trim(),
         action_text: `created the trip "${name.trim()}"`,
@@ -107,7 +112,7 @@ export default function CreateTripPage() {
 
       router.push(`/trip/${trip.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : "Something went wrong");
       setLoading(false);
     }
   };
@@ -124,7 +129,8 @@ export default function CreateTripPage() {
       <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
         <h1 className="font-serif-display text-3xl">Create a New Trip</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          You’ll be the Trip Admin. You can add intermediate stops and invite friends right after.
+          You’ll be the Trip Admin. You can add intermediate stops and invite
+          friends right after.
         </p>
 
         {error && (
@@ -249,9 +255,12 @@ export default function CreateTripPage() {
                 <Lock className="h-5 w-5 text-[var(--text-secondary)]" />
               )}
               <div>
-                <p className="text-sm font-semibold">Open to Co-Travelers (Find Your Group)</p>
+                <p className="text-sm font-semibold">
+                  Open to Co-Travelers (Find Your Group)
+                </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Allow solo travelers with a 75%+ matching route to discover &amp; request to join.
+                  Allow solo travelers with a 75%+ matching route to discover
+                  &amp; request to join.
                 </p>
               </div>
             </div>
@@ -268,7 +277,7 @@ export default function CreateTripPage() {
             disabled={loading}
             className="w-full rounded-xl bg-[#C24130] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a93627] disabled:opacity-60"
           >
-            {loading ? 'Creating Trip...' : 'Create Trip & Open Workspace'}
+            {loading ? "Creating Trip..." : "Create Trip & Open Workspace"}
           </button>
         </form>
       </div>

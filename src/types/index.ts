@@ -1,6 +1,8 @@
-export type TravelMode = 'car' | 'bus' | 'train' | 'flight' | 'bike' | 'walking';
-export type ExpenseCategory = 'stay' | 'food' | 'transport' | 'activities' | 'shopping' | 'other';
-export type SplitType = 'equal' | 'exact' | 'shares';
+export type TravelMode =
+  "car" | "bus" | "train" | "flight" | "bike" | "walking";
+export type ExpenseCategory =
+  "stay" | "food" | "transport" | "activities" | "shopping" | "other";
+export type SplitType = "equal" | "exact" | "shares";
 
 export interface Trip {
   id: string;
@@ -11,7 +13,7 @@ export interface Trip {
   start_date: string;
   end_date: string;
   currency: string;
-  status: 'active' | 'closed';
+  status: "active" | "closed";
   is_public: boolean;
   is_demo: boolean;
   created_by: string | null;
@@ -24,12 +26,12 @@ export interface TripMember {
   user_id: string | null;
   display_name: string;
   upi_id: string | null;
-  role: 'admin' | 'member';
+  role: "admin" | "member";
   joined_at: string;
   left_at: string | null;
 }
 
-export interface Stop {
+export interface TripStop {
   id: string;
   trip_id: string;
   name: string;
@@ -41,6 +43,7 @@ export interface Stop {
   duration_hours: number | null;
   notes: string | null;
 }
+export type Stop = TripStop;
 
 export interface JourneyLeg {
   id: string;
@@ -80,7 +83,7 @@ export interface Settlement {
   from_member_id: string;
   to_member_id: string;
   amount_paise: number;
-  status: 'pending' | 'marked_paid' | 'confirmed';
+  status: "pending" | "marked_paid" | "confirmed";
   paid_at: string | null;
   confirmed_at: string | null;
 }
@@ -100,6 +103,6 @@ export interface JoinRequest {
   display_name: string;
   upi_id: string | null;
   message: string | null;
-  status: 'pending' | 'approved' | 'rejected';
+  status: "pending" | "approved" | "rejected";
   created_at: string;
 }

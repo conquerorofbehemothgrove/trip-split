@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -9,33 +9,35 @@ import {
   useSensor,
   useSensors,
   DragEndEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { Stop, JourneyLeg, TripMember, TravelMode } from '@/types';
-import { supabase } from '@/lib/supabase';
-import { geocodePlace } from '@/lib/geocode';
-import { getActiveMembersForDate } from '@/lib/math';
-import { GripVertical, Plus, Trash2, MapPin, Clock } from 'lucide-react';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { TripStop as Stop, JourneyLeg, TripMember, TravelMode } from "@/types";
+import { supabase } from "@/lib/supabase";
+import { geocodePlace } from "@/lib/geocode";
+import { getActiveMembersForDate } from "@/lib/math";
+import { SuggestedStop } from "@/lib/aiHelpers";
+import { AiStopCopilot } from "@/components/trip/AiStopCopilot";
+import { GripVertical, Plus, Trash2, MapPin, Clock } from "lucide-react";
 
 const TRAVEL_MODE_STYLES: Record<
   TravelMode,
   { label: string; color: string; dashArray?: string }
 > = {
-  flight: { label: 'Flight', color: '#4F46E5', dashArray: '10, 8' },
-  train: { label: 'Train', color: '#C24130', dashArray: '14, 4, 2, 4' },
-  car: { label: 'Car / Cab', color: '#0F766E' },
-  bus: { label: 'Bus', color: '#A85D00', dashArray: '6, 6' },
-  bike: { label: 'Bike / 2W', color: '#059669', dashArray: '2, 6' },
-  walking: { label: 'Walking', color: '#64748B', dashArray: '1, 4' },
+  flight: { label: "Flight", color: "#4F46E5", dashArray: "10, 8" },
+  train: { label: "Train", color: "#C24130", dashArray: "14, 4, 2, 4" },
+  car: { label: "Car / Cab", color: "#0F766E" },
+  bus: { label: "Bus", color: "#A85D00", dashArray: "6, 6" },
+  bike: { label: "Bike / 2W", color: "#059669", dashArray: "2, 6" },
+  walking: { label: "Walking", color: "#64748B", dashArray: "1, 4" },
 };
 
-const TripMap = dynamic(() => import('./tripMap'), {
+const TripMap = dynamic(() => import("./tripMap"), {
   ssr: false,
   loading: () => (
     <div className="flex h-[340px] items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">
@@ -76,10 +78,11 @@ function SortableStopRow({
   onChangeMode: (fromId: string, toId: string, mode: TravelMode) => void;
   onDelete: (stopId: string) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
-    id: stop.id,
-    disabled: isClosed,
-  });
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({
+      id: stop.id,
+      disabled: isClosed,
+    });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -87,9 +90,9 @@ function SortableStopRow({
   };
 
   const newlyJoined = activeLegMembers.filter(
-    (m) => index > 0 && !prevLegMemberIds.includes(m.id)
+    (m) => index > 0 && !prevLegMemberIds.includes(m.id),
   );
-  const modeStyle = TRAVEL_MODE_STYLES[leg?.travel_mode || 'car'];
+  const modeStyle = TRAVEL_MODE_STYLES[leg?.travel_mode || "car"];
 
   return (
     <div ref={setNodeRef} style={style}>
@@ -97,44 +100,57 @@ function SortableStopRow({
         <div className="flex items-start gap-3">
           {!isClosed && (
             <button
+              type="button"
               {...attributes}
               {...listeners}
               title="Drag to reorder"
+              aria-label={`Reorder ${stop.name}`}
               className="mt-1 cursor-grab text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:cursor-grabbing"
             >
-              <GripVertical className="h-4 w-4" />
+              <GripVertical className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#C24130] text-xs font-bold text-white">
             {index + 1}
           </div>
           <div>
-            <h3 className="font-serif-display text-lg leading-snug">{stop.name}</h3>
+            <h3 className="font-serif-display text-lg leading-snug">
+              {stop.name}
+            </h3>
             <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
               {stop.arrival_at && (
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" /> {stop.arrival_at.slice(0, 10)}
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />{" "}
+                  {stop.arrival_at.slice(0, 10)}
                 </span>
               )}
               {stop.lat && stop.lng && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-[#0F766E]" /> Mapped
+                  <MapPin
+                    className="h-3.5 w-3.5 text-[#0F766E]"
+                    aria-hidden="true"
+                  />{" "}
+                  Mapped
                 </span>
               )}
             </div>
             {stop.notes && (
-              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{stop.notes}</p>
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                {stop.notes}
+              </p>
             )}
           </div>
         </div>
 
         {!isClosed && (
           <button
+            type="button"
             onClick={() => onDelete(stop.id)}
             title="Remove stop"
+            aria-label={`Remove ${stop.name}`}
             className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-600"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -146,6 +162,7 @@ function SortableStopRow({
               <span
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: modeStyle.color }}
+                aria-hidden="true"
               />
               <span className="text-xs font-semibold">
                 {stop.name} → {nextStop.name}
@@ -153,8 +170,15 @@ function SortableStopRow({
 
               <select
                 disabled={isClosed}
-                value={leg?.travel_mode || 'car'}
-                onChange={(e) => onChangeMode(stop.id, nextStop.id, e.target.value as TravelMode)}
+                aria-label={`Travel mode from ${stop.name} to ${nextStop.name}`}
+                value={leg?.travel_mode || "car"}
+                onChange={(e) =>
+                  onChangeMode(
+                    stop.id,
+                    nextStop.id,
+                    e.target.value as TravelMode,
+                  )
+                }
                 className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 text-xs font-medium outline-none"
               >
                 {(Object.keys(TRAVEL_MODE_STYLES) as TravelMode[]).map((m) => (
@@ -179,8 +203,8 @@ function SortableStopRow({
               </div>
               <span className="text-[11px] text-[var(--text-secondary)]">
                 {newlyJoined.length > 0
-                  ? `${newlyJoined.map((m) => m.display_name).join(', ')} joins here`
-                  : activeLegMembers.map((m) => m.display_name).join(', ')}
+                  ? `${newlyJoined.map((m) => m.display_name).join(", ")} joins here`
+                  : activeLegMembers.map((m) => m.display_name).join(", ")}
               </span>
             </div>
           </div>
@@ -200,17 +224,22 @@ export function ItineraryTab({
   isClosed,
   onRefresh,
 }: ItineraryTabProps) {
-  const [newStopName, setNewStopName] = useState('');
+  const [newStopName, setNewStopName] = useState("");
   const [newStopDate, setNewStopDate] = useState(tripStartDate);
-  const [newStopNotes, setNewStopNotes] = useState('');
-  const [insertPos, setInsertPos] = useState<string>('end');
+  const [newStopNotes, setNewStopNotes] = useState("");
+  const [insertPos, setInsertPos] = useState<string>("end");
   const [adding, setAdding] = useState(false);
 
   const sortedStops = [...stops].sort((a, b) => a.position - b.position);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
 
-  const rebuildLegs = async (orderedStops: Stop[], existingLegs: JourneyLeg[]) => {
-    await supabase.from('journey_legs').delete().eq('trip_id', tripId);
+  const rebuildLegs = async (
+    orderedStops: Stop[],
+    existingLegs: JourneyLeg[],
+  ) => {
+    await supabase.from("journey_legs").delete().eq("trip_id", tripId);
     if (orderedStops.length < 2) return;
 
     const newLegs = [];
@@ -218,16 +247,16 @@ export function ItineraryTab({
       const from = orderedStops[i];
       const to = orderedStops[i + 1];
       const prev = existingLegs.find(
-        (l) => l.from_stop_id === from.id && l.to_stop_id === to.id
+        (l) => l.from_stop_id === from.id && l.to_stop_id === to.id,
       );
       newLegs.push({
         trip_id: tripId,
         from_stop_id: from.id,
         to_stop_id: to.id,
-        travel_mode: prev?.travel_mode || 'car',
+        travel_mode: prev?.travel_mode || "car",
       });
     }
-    await supabase.from('journey_legs').insert(newLegs);
+    await supabase.from("journey_legs").insert(newLegs);
   };
 
   const handleAddStop = async (e: React.FormEvent) => {
@@ -238,17 +267,19 @@ export function ItineraryTab({
     try {
       const geo = await geocodePlace(newStopName);
       const targetIndex =
-        insertPos === 'end' ? sortedStops.length : Math.min(Number(insertPos), sortedStops.length);
+        insertPos === "end"
+          ? sortedStops.length
+          : Math.min(Number(insertPos), sortedStops.length);
 
       for (let i = sortedStops.length - 1; i >= targetIndex; i--) {
         await supabase
-          .from('stops')
+          .from("stops")
           .update({ position: i + 1 })
-          .eq('id', sortedStops[i].id);
+          .eq("id", sortedStops[i].id);
       }
 
       const { data: inserted } = await supabase
-        .from('stops')
+        .from("stops")
         .insert({
           trip_id: tripId,
           name: newStopName.trim(),
@@ -265,20 +296,47 @@ export function ItineraryTab({
         const updatedList = [...sortedStops];
         updatedList.splice(targetIndex, 0, inserted);
         await rebuildLegs(updatedList, legs);
-        await supabase.from('trip_activity').insert({
+        await supabase.from("trip_activity").insert({
           trip_id: tripId,
           actor_name: actorName,
           action_text: `added stop "${newStopName.trim()}" to the itinerary`,
         });
       }
 
-      setNewStopName('');
-      setNewStopNotes('');
-      setInsertPos('end');
+      setNewStopName("");
+      setNewStopNotes("");
+      setInsertPos("end");
       await onRefresh();
     } finally {
       setAdding(false);
     }
+  };
+
+  const handleAddSuggestedStop = async (s: SuggestedStop) => {
+    const { data: inserted } = await supabase
+      .from("stops")
+      .insert({
+        trip_id: tripId,
+        name: s.name,
+        position: sortedStops.length,
+        lat: s.lat,
+        lng: s.lng,
+        arrival_at: tripStartDate ? `${tripStartDate}T10:00:00Z` : null,
+        notes: s.reason,
+      })
+      .select()
+      .single();
+
+    if (inserted) {
+      const updatedList = [...sortedStops, inserted];
+      await rebuildLegs(updatedList, legs);
+      await supabase.from("trip_activity").insert({
+        trip_id: tripId,
+        actor_name: actorName,
+        action_text: `added AI-suggested stop "${s.name}" to the itinerary`,
+      });
+    }
+    await onRefresh();
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -291,19 +349,28 @@ export function ItineraryTab({
 
     await Promise.all(
       reordered.map((s, idx) =>
-        supabase.from('stops').update({ position: idx }).eq('id', s.id)
-      )
+        supabase.from("stops").update({ position: idx }).eq("id", s.id),
+      ),
     );
     await rebuildLegs(reordered, legs);
     await onRefresh();
   };
 
-  const handleChangeMode = async (fromId: string, toId: string, mode: TravelMode) => {
-    const existing = legs.find((l) => l.from_stop_id === fromId && l.to_stop_id === toId);
+  const handleChangeMode = async (
+    fromId: string,
+    toId: string,
+    mode: TravelMode,
+  ) => {
+    const existing = legs.find(
+      (l) => l.from_stop_id === fromId && l.to_stop_id === toId,
+    );
     if (existing) {
-      await supabase.from('journey_legs').update({ travel_mode: mode }).eq('id', existing.id);
+      await supabase
+        .from("journey_legs")
+        .update({ travel_mode: mode })
+        .eq("id", existing.id);
     } else {
-      await supabase.from('journey_legs').insert({
+      await supabase.from("journey_legs").insert({
         trip_id: tripId,
         from_stop_id: fromId,
         to_stop_id: toId,
@@ -315,22 +382,23 @@ export function ItineraryTab({
 
   const handleDeleteStop = async (stopId: string) => {
     if (sortedStops.length <= 2) {
-      alert('A trip needs at least 2 stops (origin and destination).');
+      alert("A trip needs at least 2 stops (origin and destination).");
       return;
     }
-    await supabase.from('stops').delete().eq('id', stopId);
+    await supabase.from("stops").delete().eq("id", stopId);
     const remaining = sortedStops.filter((s) => s.id !== stopId);
     await Promise.all(
       remaining.map((s, idx) =>
-        supabase.from('stops').update({ position: idx }).eq('id', s.id)
-      )
+        supabase.from("stops").update({ position: idx }).eq("id", s.id),
+      ),
     );
     await rebuildLegs(remaining, legs);
     await onRefresh();
   };
 
   const legMembersList = sortedStops.map((stop) => {
-    const refDate = stop.departure_at || stop.arrival_at || `${tripStartDate}T00:00:00Z`;
+    const refDate =
+      stop.departure_at || stop.arrival_at || `${tripStartDate}T00:00:00Z`;
     const active = getActiveMembersForDate(members, refDate);
     return active.length > 0 ? active : members;
   });
@@ -342,13 +410,19 @@ export function ItineraryTab({
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-serif-display text-xl">Multi-Stop Journey Timeline</h2>
+            <h2 className="font-serif-display text-xl">
+              Multi-Stop Journey Timeline
+            </h2>
             <span className="text-xs text-[var(--text-secondary)]">
               Drag stops to reorder · Avatars show who’s on each leg
             </span>
           </div>
 
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
             <SortableContext
               items={sortedStops.map((s) => s.id)}
               strategy={verticalListSortingStrategy}
@@ -357,12 +431,17 @@ export function ItineraryTab({
                 {sortedStops.map((stop, idx) => {
                   const nextStop = sortedStops[idx + 1];
                   const leg = nextStop
-                    ? legs.find((l) => l.from_stop_id === stop.id && l.to_stop_id === nextStop.id)
+                    ? legs.find(
+                        (l) =>
+                          l.from_stop_id === stop.id &&
+                          l.to_stop_id === nextStop.id,
+                      )
                     : undefined;
                   const activeForLeg = nextStop
                     ? legMembersList[idx + 1]
                     : legMembersList[idx];
-                  const prevIds = idx > 0 ? legMembersList[idx].map((m) => m.id) : [];
+                  const prevIds =
+                    idx > 0 ? legMembersList[idx].map((m) => m.id) : [];
 
                   return (
                     <SortableStopRow
@@ -384,19 +463,24 @@ export function ItineraryTab({
           </DndContext>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="space-y-4 lg:col-span-5">
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 shadow-sm">
             <h3 className="font-serif-display text-xl">Add or Insert a Stop</h3>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Add a detour mid-trip—it auto-pins on the map and updates travel legs.
+              Add a detour mid-trip—it auto-pins on the map and updates travel
+              legs.
             </p>
 
             <form onSubmit={handleAddStop} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
+                <label
+                  htmlFor="stop-name"
+                  className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
+                >
                   City / Location Name
                 </label>
                 <input
+                  id="stop-name"
                   required
                   disabled={isClosed}
                   value={newStopName}
@@ -408,10 +492,14 @@ export function ItineraryTab({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label
+                    htmlFor="stop-date"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
+                  >
                     Date
                   </label>
                   <input
+                    id="stop-date"
                     type="date"
                     disabled={isClosed}
                     value={newStopDate}
@@ -420,10 +508,14 @@ export function ItineraryTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label
+                    htmlFor="stop-position"
+                    className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
+                  >
                     Insert Position
                   </label>
                   <select
+                    id="stop-position"
                     disabled={isClosed}
                     value={insertPos}
                     onChange={(e) => setInsertPos(e.target.value)}
@@ -440,10 +532,14 @@ export function ItineraryTab({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
+                <label
+                  htmlFor="stop-notes"
+                  className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]"
+                >
                   Notes (Optional)
                 </label>
                 <input
+                  id="stop-notes"
                   disabled={isClosed}
                   value={newStopNotes}
                   onChange={(e) => setNewStopNotes(e.target.value)}
@@ -457,11 +553,18 @@ export function ItineraryTab({
                 disabled={adding || isClosed}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#C24130] py-2.5 text-sm font-semibold text-white transition hover:bg-[#a93627] disabled:opacity-50"
               >
-                <Plus className="h-4 w-4" />
-                {adding ? 'Pinning Stop...' : 'Add Stop to Route'}
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {adding ? "Pinning Stop..." : "Add Stop to Route"}
               </button>
             </form>
           </div>
+
+          {!isClosed && (
+            <AiStopCopilot
+              stops={sortedStops}
+              onAddSuggestedStop={handleAddSuggestedStop}
+            />
+          )}
         </div>
       </div>
     </div>

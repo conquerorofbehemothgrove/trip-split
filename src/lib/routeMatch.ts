@@ -6,7 +6,10 @@ export interface RouteMatchResult {
 }
 
 function normalizeStop(name: string): string {
-  return name.trim().toLowerCase().replace(/[^a-z0-9\s]/g, '');
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, "");
 }
 
 /**
@@ -18,7 +21,7 @@ export function calculateRouteMatch(
   userStops: string[],
   tripStops: string[],
   userDates?: { start?: string; end?: string },
-  tripDates?: { start: string; end: string }
+  tripDates?: { start: string; end: string },
 ): RouteMatchResult {
   const a = userStops.map(normalizeStop).filter(Boolean);
   const b = tripStops.map(normalizeStop).filter(Boolean);
@@ -29,7 +32,9 @@ export function calculateRouteMatch(
 
   const m = a.length;
   const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    Array(n + 1).fill(0),
+  );
 
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
@@ -61,8 +66,14 @@ export function calculateRouteMatch(
   const score = Math.round((lcsLen / Math.min(m, n)) * 100);
 
   let datesOverlap: boolean | null = null;
-  if (userDates?.start && userDates?.end && tripDates?.start && tripDates?.end) {
-    datesOverlap = userDates.start <= tripDates.end && userDates.end >= tripDates.start;
+  if (
+    userDates?.start &&
+    userDates?.end &&
+    tripDates?.start &&
+    tripDates?.end
+  ) {
+    datesOverlap =
+      userDates.start <= tripDates.end && userDates.end >= tripDates.start;
   }
 
   return {

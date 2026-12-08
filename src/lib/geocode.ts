@@ -1,6 +1,6 @@
 const CITY_COORDS: Record<string, [number, number]> = {
   delhi: [28.6139, 77.209],
-  'new delhi': [28.6139, 77.209],
+  "new delhi": [28.6139, 77.209],
   jaipur: [26.9124, 75.7873],
   ajmer: [26.4499, 74.6399],
   pushkar: [26.4897, 74.5511],
@@ -31,7 +31,9 @@ const CITY_COORDS: Record<string, [number, number]> = {
   munnar: [10.0889, 77.0595],
 };
 
-export async function geocodePlace(place: string): Promise<{ lat: number; lng: number } | null> {
+export async function geocodePlace(
+  place: string,
+): Promise<{ lat: number; lng: number } | null> {
   const key = place.trim().toLowerCase();
   if (CITY_COORDS[key]) {
     return { lat: CITY_COORDS[key][0], lng: CITY_COORDS[key][1] };
@@ -40,7 +42,7 @@ export async function geocodePlace(place: string): Promise<{ lat: number; lng: n
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`,
-      { headers: { 'Accept-Language': 'en' } }
+      { headers: { "Accept-Language": "en" } },
     );
     const data = await res.json();
     if (Array.isArray(data) && data.length > 0) {

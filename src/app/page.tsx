@@ -1,10 +1,20 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { PlusCircle, Ticket, Compass, Sparkles, ArrowRight, MapPin, Users, Wallet } from 'lucide-react';
-import { createOrOpenRajasthanDemo } from '@/lib/demoSeeder';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  PlusCircle,
+  Ticket,
+  Compass,
+  Route,
+  Play,
+  ArrowRight,
+  MapPin,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { createOrOpenRajasthanDemo } from "@/lib/demoSeeder";
 
 export default function HomePage() {
   const router = useRouter();
@@ -17,7 +27,7 @@ export default function HomePage() {
       router.push(`/trip/${tripId}`);
     } catch (err) {
       console.error(err);
-      alert('Could not launch demo trip. Check your Supabase connection.');
+      alert("Could not launch demo trip. Check your Supabase connection.");
       setLoadingDemo(false);
     }
   };
@@ -29,16 +39,19 @@ export default function HomePage() {
         <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#0F766E]/25 bg-[#0F766E]/10 px-3 py-1 text-xs font-semibold text-[#0F766E] dark:text-teal-300">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Route className="h-3.5 w-3.5" />
               Collaborative Multi-Stop Trip Planner
             </div>
             <h1 className="font-serif-display text-4xl leading-tight sm:text-5xl">
-              Your journey. Your people.{' '}
-              <span className="text-[#C24130] dark:text-[#E05A47]">Zero split headaches.</span>
+              Your journey. Your people.{" "}
+              <span className="text-[#C24130] dark:text-[#E05A47]">
+                Zero split headaches.
+              </span>
             </h1>
             <p className="mt-4 max-w-xl text-base text-[var(--text-secondary)]">
-              Plan multi-stop routes with live travel modes, track who joins late or leaves early,
-              discover co-travelers on the same route, and settle up in minimal UPI transfers.
+              Plan multi-stop routes with live travel modes, track who joins
+              late or leaves early, discover co-travelers on the same route, and
+              settle up in minimal UPI transfers.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -47,8 +60,10 @@ export default function HomePage() {
                 disabled={loadingDemo}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C24130] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a93627] disabled:opacity-60"
               >
-                <Sparkles className="h-4 w-4" />
-                {loadingDemo ? 'Launching Rajasthan Demo...' : 'Try Live Demo (Rajasthan Trip)'}
+                <Play className="h-4 w-4 fill-current" />
+                {loadingDemo
+                  ? "Launching Rajasthan Demo..."
+                  : "Try Live Demo (Rajasthan Trip)"}
               </button>
               <Link
                 href="/discover"
@@ -96,12 +111,13 @@ export default function HomePage() {
             </div>
             <h2 className="font-serif-display text-2xl">Create a Trip</h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Start planning as the Trip Admin, map out multi-stop routes, and invite friends with a
-              shareable code.
+              Start planning as the Trip Admin, map out multi-stop routes, and
+              invite friends with a shareable code.
             </p>
           </div>
           <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#C24130] dark:text-[#E05A47]">
-            Start planning <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+            Start planning{" "}
+            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
           </div>
         </Link>
 
@@ -115,12 +131,13 @@ export default function HomePage() {
             </div>
             <h2 className="font-serif-display text-2xl">Join a Trip</h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Have a 6-character invite code or link? Hop in instantly—your join date is tracked
-              automatically.
+              Have a 6-character invite code or link? Hop in instantly—your join
+              date is tracked automatically.
             </p>
           </div>
           <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#A85D00] dark:text-amber-400">
-            Enter invite code <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+            Enter invite code{" "}
+            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
           </div>
         </Link>
 
@@ -139,12 +156,13 @@ export default function HomePage() {
             </div>
             <h2 className="font-serif-display text-2xl">Find Your Group</h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Type your planned route and connect with open travel groups heading in the exact same
-              direction.
+              Type your planned route and connect with open travel groups
+              heading in the exact same direction.
             </p>
           </div>
           <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] dark:text-teal-300">
-            Match your route <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+            Match your route{" "}
+            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
           </div>
         </Link>
       </div>
@@ -156,16 +174,20 @@ export default function HomePage() {
           <div>
             <h3 className="text-sm font-semibold">Visual Multi-Stop Routes</h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Interactive Leaflet map with travel-mode legends and member avatars per leg.
+              Interactive Leaflet map with travel-mode legends and member
+              avatars per leg.
             </p>
           </div>
         </div>
         <div className="flex items-start gap-3">
           <Users className="mt-0.5 h-5 w-5 shrink-0 text-[#0F766E]" />
           <div>
-            <h3 className="text-sm font-semibold">Late Joiners &amp; Early Exits</h3>
+            <h3 className="text-sm font-semibold">
+              Late Joiners &amp; Early Exits
+            </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Never charge Day-4 joiners for Day-1 hotels—handled automatically in integer paise.
+              Never charge Day-4 joiners for Day-1 hotels—handled automatically
+              in integer paise.
             </p>
           </div>
         </div>
@@ -174,7 +196,8 @@ export default function HomePage() {
           <div>
             <h3 className="text-sm font-semibold">Minimal UPI Settlements</h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Cancels circular debts and generates personalized UPI QR codes + WhatsApp summaries.
+              Cancels circular debts and generates personalized UPI QR codes +
+              WhatsApp summaries.
             </p>
           </div>
         </div>

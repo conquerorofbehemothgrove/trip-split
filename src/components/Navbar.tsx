@@ -1,54 +1,101 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { Compass, Moon, Sun, Monitor } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Compass, Sun, Moon, Monitor } from 'lucide-react';
 
 export function Navbar() {
+  const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-card)]/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+        {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C24130] text-white shadow-sm">
-            <Compass className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C24130] text-white shadow-sm">
+            <Compass className="h-6 w-6" />
           </div>
-          <div>
-            <span className="font-serif-display text-xl tracking-tight">TripSplit</span>
-            <span className="ml-2 hidden rounded-full bg-[#0F766E]/10 px-2 py-0.5 text-[11px] font-medium text-[#0F766E] dark:text-teal-300 sm:inline-block">
-              Plan · Connect · Settle
-            </span>
-          </div>
+          <span className="font-serif-display text-2xl font-extrabold leading-none tracking-tight sm:text-[28px]">
+            Wayza
+          </span>
+          <span className="hidden translate-y-0.5 rounded-full bg-[#0F766E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] dark:text-teal-300 sm:inline-block">
+            Plan · Connect · Settle
+          </span>
         </Link>
 
-        {mounted && (
-          <div className="flex items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] p-1">
-            {[
-              { id: 'light', icon: Sun, label: 'Light' },
-              { id: 'dark', icon: Moon, label: 'Dark' },
-              { id: 'system', icon: Monitor, label: 'System' },
-            ].map(({ id, icon: Icon, label }) => (
+        {/* Nav Links + Theme Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/trips"
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+              pathname === '/trips'
+                ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            My Trips
+          </Link>
+
+          <Link
+            href="/discover"
+            className={`hidden rounded-lg px-3 py-1.5 text-sm font-medium transition sm:inline-block ${
+              pathname === '/discover'
+                ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Discover
+          </Link>
+
+          {mounted && (
+            <div className="flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-1 text-xs">
               <button
-                key={id}
-                onClick={() => setTheme(id)}
-                title={`${label} theme`}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                  theme === id
+                onClick={() => setTheme('light')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
+                  theme === 'light'
                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
+                title="Light mode"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{label}</span>
+                <Sun className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Light</span>
               </button>
-            ))}
-          </div>
-        )}
+              <button
+                onClick={() => setTheme('dark')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
+                  theme === 'dark'
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                title="Dark mode"
+              >
+                <Moon className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Dark</span>
+              </button>
+              <button
+                onClick={() => setTheme('system')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
+                  theme === 'system'
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                title="System theme"
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">System</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

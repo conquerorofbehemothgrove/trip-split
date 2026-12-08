@@ -1,12 +1,19 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { supabase, ensureAnonymousAuth } from '@/lib/supabase';
-import { ensurePublicDiscoveryTripsSeeded } from '@/lib/demoSeeder';
-import { calculateRouteMatch, RouteMatchResult } from '@/lib/routeMatch';
-import { Trip, Stop } from '@/types';
-import { ArrowLeft, Compass, Calendar, Users, CheckCircle2, Send } from 'lucide-react';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { supabase, ensureAnonymousAuth } from "@/lib/supabase";
+import { ensurePublicDiscoveryTripsSeeded } from "@/lib/demoSeeder";
+import { calculateRouteMatch, RouteMatchResult } from "@/lib/routeMatch";
+import { Trip, Stop } from "@/types";
+import {
+  ArrowLeft,
+  Compass,
+  Calendar,
+  Users,
+  CheckCircle2,
+  Send,
+} from "lucide-react";
 
 interface PublicTripCard {
   trip: Trip;
@@ -16,9 +23,11 @@ interface PublicTripCard {
 }
 
 export default function DiscoverPage() {
-  const [routeInput, setRouteInput] = useState('Delhi, Jaipur, Pushkar, Udaipur');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [routeInput, setRouteInput] = useState(
+    "Delhi, Jaipur, Pushkar, Udaipur",
+  );
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [allTrips, setAllTrips] = useState<PublicTripCard[]>([]);
   const [results, setResults] = useState<PublicTripCard[]>([]);
   const [searched, setSearched] = useState(false);
@@ -26,20 +35,20 @@ export default function DiscoverPage() {
 
   // Join Request modal state
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
-  const [reqName, setReqName] = useState('');
-  const [reqUpi, setReqUpi] = useState('');
-  const [reqMsg, setReqMsg] = useState('');
+  const [reqName, setReqName] = useState("");
+  const [reqUpi, setReqUpi] = useState("");
+  const [reqMsg, setReqMsg] = useState("");
   const [sentTripIds, setSentTripIds] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
       await ensurePublicDiscoveryTripsSeeded();
       const { data: trips } = await supabase
-        .from('trips')
-        .select('*')
-        .eq('is_public', true)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+        .from("trips")
+        .select("*")
+        .eq("is_public", true)
+        .eq("status", "active")
+        .order("created_at", { ascending: false });
 
       if (!trips) {
         setLoading(false);
@@ -49,11 +58,18 @@ export default function DiscoverPage() {
       const cards: PublicTripCard[] = await Promise.all(
         trips.map(async (trip) => {
           const [{ data: stops }, { count }] = await Promise.all([
-            supabase.from('stops').select('*').eq('trip_id', trip.id).order('position'),
-            supabase.from('trip_members').select('*', { count: 'exact', head: true }).eq('trip_id', trip.id),
+            supabase
+              .from("stops")
+              .select("*")
+              .eq("trip_id", trip.id)
+              .order("position"),
+            supabase
+              .from("trip_members")
+              .select("*", { count: "exact", head: true })
+              .eq("trip_id", trip.id),
           ]);
           return { trip, stops: stops || [], memberCount: count || 0 };
-        })
+        }),
       );
 
       setAllTrips(cards);
@@ -75,7 +91,7 @@ export default function DiscoverPage() {
           userStops,
           card.stops.map((s) => s.name),
           startDate && endDate ? { start: startDate, end: endDate } : undefined,
-          { start: card.trip.start_date, end: card.trip.end_date }
+          { start: card.trip.start_date, end: card.trip.end_date },
         );
         return { ...card, match };
       })
@@ -90,7 +106,7 @@ export default function DiscoverPage() {
     e.preventDefault();
     if (!selectedTrip) return;
     const userId = await ensureAnonymousAuth();
-    await supabase.from('join_requests').insert({
+    await supabase.from("join_requests").insert({
       trip_id: selectedTrip.id,
       user_id: userId,
       display_name: reqName.trim(),
@@ -99,26 +115,36 @@ export default function DiscoverPage() {
     });
     setSentTripIds((prev) => [...prev, selectedTrip.id]);
     setSelectedTrip(null);
-    setReqMsg('');
+    setReqMsg("");
   };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <Link href="/" className="mb-6 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      >
         <ArrowLeft className="h-4 w-4" /> Back to home
       </Link>
 
       <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0F766E] dark:text-teal-300">
-          <Compass className="h-4 w-4" /> Find Your Group · 75%+ LCS Route Matching
+          <Compass className="h-4 w-4" /> Find Your Group · 75%+ LCS Route
+          Matching
         </div>
-        <h1 className="mt-1 font-serif-display text-3xl">Match with Compatible Travel Groups</h1>
+        <h1 className="mt-1 font-serif-display text-3xl">
+          Match with Compatible Travel Groups
+        </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Enter your planned stops in order (separated by commas or arrows). We match you with open
-          trips sharing ≥75% of your route in the same direction.
+          Enter your planned stops in order (separated by commas or arrows). We
+          match you with open trips sharing ≥75% of your route in the same
+          direction.
         </p>
 
-        <form onSubmit={handleSearch} className="mt-6 grid gap-3 sm:grid-cols-12">
+        <form
+          onSubmit={handleSearch}
+          className="mt-6 grid gap-3 sm:grid-cols-12"
+        >
           <div className="sm:col-span-6">
             <input
               required
@@ -155,9 +181,9 @@ export default function DiscoverPage() {
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <span className="text-[var(--text-secondary)]">Try presets:</span>
           {[
-            'Delhi, Jaipur, Pushkar, Udaipur',
-            'Chandigarh, Shimla, Manali',
-            'Mumbai, Goa, Gokarna',
+            "Delhi, Jaipur, Pushkar, Udaipur",
+            "Chandigarh, Shimla, Manali",
+            "Mumbai, Goa, Gokarna",
           ].map((preset) => (
             <button
               key={preset}
@@ -175,7 +201,9 @@ export default function DiscoverPage() {
       <div className="mt-8">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-serif-display text-2xl">
-            {searched ? `Matching Groups (${results.length})` : `Open Public Trips (${results.length})`}
+            {searched
+              ? `Matching Groups (${results.length})`
+              : `Open Public Trips (${results.length})`}
           </h2>
           {searched && (
             <button
@@ -191,12 +219,17 @@ export default function DiscoverPage() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-[var(--text-secondary)]">Loading discoverable trips...</p>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Loading discoverable trips...
+          </p>
         ) : results.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border-color)] p-8 text-center">
-            <p className="font-semibold">No trips matched ≥75% of that route yet.</p>
+            <p className="font-semibold">
+              No trips matched ≥75% of that route yet.
+            </p>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Try one of the presets above, or create your own public trip so others can find you!
+              Try one of the presets above, or create your own public trip so
+              others can find you!
             </p>
           </div>
         ) : (
@@ -217,7 +250,7 @@ export default function DiscoverPage() {
                   </div>
 
                   <p className="mt-2 text-sm font-medium text-[var(--text-primary)]">
-                    {stops.map((s) => s.name).join(' → ')}
+                    {stops.map((s) => s.name).join(" → ")}
                   </p>
 
                   <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
@@ -225,25 +258,30 @@ export default function DiscoverPage() {
                       <Users className="h-3.5 w-3.5" /> {memberCount} members
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" /> {trip.start_date} to {trip.end_date}
+                      <Calendar className="h-3.5 w-3.5" /> {trip.start_date} to{" "}
+                      {trip.end_date}
                     </span>
                   </div>
 
                   {match && (
                     <div className="mt-3 rounded-xl bg-[var(--bg-subtle)] p-3 text-xs">
-                      <p className="font-semibold text-[#0F766E] dark:text-teal-300">Why you match:</p>
+                      <p className="font-semibold text-[#0F766E] dark:text-teal-300">
+                        Why you match:
+                      </p>
                       <p className="mt-0.5 text-[var(--text-secondary)]">
-                        Shared stops in order: {match.sharedStops.join(' → ')}
+                        Shared stops in order: {match.sharedStops.join(" → ")}
                       </p>
                       {match.datesOverlap !== null && (
                         <span
                           className={`mt-1.5 inline-block rounded-full px-2 py-0.5 font-medium ${
                             match.datesOverlap
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                           }`}
                         >
-                          {match.datesOverlap ? 'Dates overlap' : 'Different travel dates'}
+                          {match.datesOverlap
+                            ? "Dates overlap"
+                            : "Different travel dates"}
                         </span>
                       )}
                     </div>
@@ -278,7 +316,9 @@ export default function DiscoverPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-xl">
             <h3 className="font-serif-display text-2xl">Request to Join</h3>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{selectedTrip.name}</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {selectedTrip.name}
+            </p>
             <form onSubmit={handleSendRequest} className="mt-4 space-y-3">
               <input
                 required
