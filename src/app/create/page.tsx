@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -11,24 +11,54 @@ import {
 import { geocodePlace } from "@/lib/geocode";
 import { ArrowLeft, Globe, Lock } from "lucide-react";
 
+const emptySubscribe = () => () => {};
+let cachedStartDate: string | null = null;
+let cachedEndDate: string | null = null;
+
+function getClientStartDate() {
+  if (!cachedStartDate) {
+    cachedStartDate = new Date().toISOString().slice(0, 10);
+  }
+  return cachedStartDate;
+}
+
+function getClientEndDate() {
+  if (!cachedEndDate) {
+    cachedEndDate = new Date(Date.now() + 5 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+  }
+  return cachedEndDate;
+}
+
 export default function CreateTripPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+
+  const defaultStartDate = useSyncExternalStore(
+    emptySubscribe,
+    getClientStartDate,
+    () => ""
+  );
+  const defaultEndDate = useSyncExternalStore(
+    emptySubscribe,
+    getClientEndDate,
+    () => ""
+  );
+  const [customStartDate, setCustomStartDate] = useState<string | null>(null);
+  const [customEndDate, setCustomEndDate] = useState<string | null>(null);
+
+  const startDate = customStartDate ?? defaultStartDate;
+  const endDate = customEndDate ?? defaultEndDate;
+
   const [currency, setCurrency] = useState("INR");
   const [adminName, setAdminName] = useState("");
   const [upiId, setUpiId] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setStartDate(new Date().toISOString().slice(0, 10));
-    setEndDate(new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,7 +219,7 @@ export default function CreateTripPage() {
                 type="date"
                 required
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => setCustomStartDate(e.target.value)}
                 className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm outline-none focus:border-[#C24130]"
               />
             </div>
@@ -201,7 +231,7 @@ export default function CreateTripPage() {
                 type="date"
                 required
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => setCustomEndDate(e.target.value)}
                 className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-sm outline-none focus:border-[#C24130]"
               />
             </div>

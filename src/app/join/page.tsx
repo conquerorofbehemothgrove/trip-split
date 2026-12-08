@@ -19,30 +19,48 @@ export function JoinTripView({ initialCode = "" }: { initialCode?: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const handleCodeChange = (value: string) => {
+    const upper = value.toUpperCase();
+    setCode(upper);
+    if (upper.trim().length < 5) {
+      setPreview(null);
+    }
+  };
+
   useEffect(() => {
     const clean = code.trim().toUpperCase();
     if (clean.length < 5) {
-      setPreview(null);
       return;
     }
+
+    let cancelled = false;
     const timer = setTimeout(async () => {
       const { data: trip } = await supabase
         .from("trips")
         .select("*")
         .eq("join_code", clean)
         .single();
+
+      if (cancelled) return;
+
       if (trip) {
         const { count } = await supabase
           .from("trip_members")
           .select("*", { count: "exact", head: true })
           .eq("trip_id", trip.id);
+
+        if (cancelled) return;
         setPreview({ trip, memberCount: count || 0 });
         setError("");
       } else {
         setPreview(null);
       }
     }, 300);
-    return () => clearTimeout(timer);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [code]);
 
   const handleJoin = async (e: React.FormEvent) => {
@@ -119,7 +137,7 @@ export function JoinTripView({ initialCode = "" }: { initialCode?: string }) {
             <input
               required
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              onChange={(e) => handleCodeChange(e.target.value)}
               placeholder="RAJ-42X"
               className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-4 py-3 text-center font-mono text-2xl font-bold tracking-widest uppercase outline-none focus:border-[#A85D00]"
             />

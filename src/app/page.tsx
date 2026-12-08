@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -77,10 +78,13 @@ export default function HomePage() {
 
           <div className="lg:col-span-5">
             <div className="relative h-60 overflow-hidden rounded-2xl sm:h-72">
-              <img
+              <Image
                 src="https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1000&q=80"
                 alt="Travel destination in India"
-                className="h-full w-full object-cover"
+                fill
+                unoptimized
+                priority
+                className="object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 text-white">

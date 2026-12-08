@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   toPaise,
   calculateSplits,
@@ -7,6 +7,8 @@ import {
   getActiveMembersForDate,
 } from "@/lib/math";
 import { parseNaturalExpense, suggestStopsForRoute } from "@/lib/aiHelpers";
+import { calculateRouteMatch } from "@/lib/routeMatch";
+import { geocodePlace } from "@/lib/geocode";
 import type { TripMember, Expense, TripStop } from "@/types";
 
 const mockMember = (
@@ -25,10 +27,15 @@ const mockMember = (
     left_at,
   }) as unknown as TripMember;
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("Wayza Financial Math (Integer Paise)", () => {
   it("converts rupees to exact integer paise without floating-point drift", () => {
     expect(toPaise(19.99)).toBe(1999);
     expect(toPaise(2400)).toBe(240000);
+    expect(toPaise(0)).toBe(0);
   });
 
   it("distributes equal splits with zero paise loss on indivisible totals", () => {
@@ -43,6 +50,13 @@ describe("Wayza Financial Math (Integer Paise)", () => {
     for (const s of shares) {
       expect([333, 334]).toContain(s.share_paise);
     }
+  });
+
+  it("handles single-member splits cleanly", () => {
+    const shares = calculateSplits(5500, "equal", [
+      { memberId: "solo", exactPaise: 0, weight: 1 },
+    ]);
+    expect(shares).toEqual([{ member_id: "solo", share_paise: 5500, weight: 1 }]);
   });
 
   it("supports exact and weighted share splits", () => {
@@ -77,6 +91,20 @@ describe("Wayza Financial Math (Integer Paise)", () => {
 
     const active = getActiveMembersForDate(members, "2026-03-03");
     expect(active.map((m) => m.id)).toEqual(["full"]);
+  });
+
+  it("excludes Day-4 joiner from Days 1-3 and includes them from Day 4 onward", () => {
+    const members = [
+      mockMember("aman", "Aman", "2026-12-10T08:00:00Z"),
+      mockMember("neha", "Neha", "2026-12-13T09:00:00Z"),
+    ];
+
+    expect(getActiveMembersForDate(members, "2026-12-10").map((m) => m.id)).toEqual(["aman"]);
+    expect(getActiveMembersForDate(members, "2026-12-12").map((m) => m.id)).toEqual(["aman"]);
+    expect(getActiveMembersForDate(members, "2026-12-13").map((m) => m.id)).toEqual([
+      "aman",
+      "neha",
+    ]);
   });
 
   it("cancels circular debts into the minimum number of transfers", () => {
@@ -128,6 +156,98 @@ describe("Wayza Financial Math (Integer Paise)", () => {
       toMemberId: "a",
       amountPaise: 10000,
     });
+  });
+
+  it("returns zero transfers when all balances are already settled", () => {
+    const members = [mockMember("a", "Aman"), mockMember("b", "Riya")];
+    const balances = calculateMemberBalances(members, []);
+    expect(simplifyDebts(balances)).toEqual([]);
+  });
+});
+
+describe("Wayza Route Matching (Find Your Group)", () => {
+  it("qualifies identical multi-stop routes with a 100% score", () => {
+    const result = calculateRouteMatch(
+      ["Delhi", "Jaipur", "Ajmer", "Udaipur"],
+      ["Delhi", "Jaipur", "Ajmer", "Udaipur"],
+    );
+
+    expect(result.score).toBe(100);
+    expect(result.qualifies).toBe(true);
+    expect(result.sharedStops).toEqual(["Delhi", "Jaipur", "Ajmer", "Udaipur"]);
+  });
+
+  it("qualifies partial overlapping routes at or above 75% in order", () => {
+    const result = calculateRouteMatch(
+      ["Delhi", "Jaipur", "Pushkar", "Udaipur"],
+      ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"],
+    );
+
+    expect(result.score).toBe(100);
+    expect(result.qualifies).toBe(true);
+    expect(result.sharedStops).toEqual(["Delhi", "Jaipur", "Pushkar", "Udaipur"]);
+  });
+
+  it("normalizes casing, whitespace, and punctuation when matching stops", () => {
+    const result = calculateRouteMatch(
+      ["  delhi ", "JAIPUR!", "udaipur"],
+      ["Delhi", "Jaipur", "Udaipur"],
+    );
+
+    expect(result.score).toBe(100);
+    expect(result.qualifies).toBe(true);
+  });
+
+  it("rejects reversed routes and routes with fewer than 2 stops", () => {
+    const reversed = calculateRouteMatch(
+      ["Udaipur", "Pushkar", "Jaipur", "Delhi"],
+      ["Delhi", "Jaipur", "Pushkar", "Udaipur"],
+    );
+    expect(reversed.qualifies).toBe(false);
+    expect(reversed.score).toBe(25);
+
+    const tooShort = calculateRouteMatch(["Delhi"], ["Delhi", "Jaipur"]);
+    expect(tooShort).toEqual({
+      score: 0,
+      sharedStops: [],
+      qualifies: false,
+      datesOverlap: null,
+    });
+  });
+
+  it("computes date overlap accurately when dates are provided", () => {
+    const overlapping = calculateRouteMatch(
+      ["Delhi", "Jaipur"],
+      ["Delhi", "Jaipur"],
+      { start: "2026-12-12", end: "2026-12-18" },
+      { start: "2026-12-10", end: "2026-12-15" },
+    );
+    expect(overlapping.datesOverlap).toBe(true);
+
+    const nonOverlapping = calculateRouteMatch(
+      ["Delhi", "Jaipur"],
+      ["Delhi", "Jaipur"],
+      { start: "2026-12-20", end: "2026-12-25" },
+      { start: "2026-12-10", end: "2026-12-15" },
+    );
+    expect(nonOverlapping.datesOverlap).toBe(false);
+  });
+});
+
+describe("Wayza Geocoding Utility", () => {
+  it("resolves built-in Indian cities instantly without network calls", async () => {
+    const coords = await geocodePlace("  Jaipur ");
+    expect(coords).toEqual({ lat: 26.9124, lng: 75.7873 });
+  });
+
+  it("returns null gracefully when remote geocoding fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("Network offline")),
+    );
+
+    const coords = await geocodePlace("Unknown Imaginary Village 999");
+    expect(coords).toBeNull();
   });
 });
 

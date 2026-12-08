@@ -78,7 +78,7 @@ export function calculateSplits(
     };
   });
 
-  let leftover =
+  const leftover =
     totalPaise - rawShares.reduce((acc, s) => acc + s.share_paise, 0);
   // Distribute leftover paise deterministically by largest remainder, then index
   const sorted = [...rawShares].sort(

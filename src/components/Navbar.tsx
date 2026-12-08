@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Compass, Sun, Moon, Monitor } from 'lucide-react';
+
+const emptySubscribe = () => () => {};
 
 export function Navbar() {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-color)] bg-[var(--bg-card)]/90 backdrop-blur-md">
@@ -56,9 +58,16 @@ export function Navbar() {
           </Link>
 
           {mounted && (
-            <div className="flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-1 text-xs">
+            <div
+              role="group"
+              aria-label="Theme switcher"
+              className="flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-1 text-xs"
+            >
               <button
+                type="button"
                 onClick={() => setTheme('light')}
+                aria-label="Light mode"
+                aria-pressed={theme === 'light'}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
                   theme === 'light'
                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
@@ -70,7 +79,10 @@ export function Navbar() {
                 <span className="hidden md:inline">Light</span>
               </button>
               <button
+                type="button"
                 onClick={() => setTheme('dark')}
+                aria-label="Dark mode"
+                aria-pressed={theme === 'dark'}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
                   theme === 'dark'
                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
@@ -82,7 +94,10 @@ export function Navbar() {
                 <span className="hidden md:inline">Dark</span>
               </button>
               <button
+                type="button"
                 onClick={() => setTheme('system')}
+                aria-label="System theme"
+                aria-pressed={theme === 'system'}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
                   theme === 'system'
                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'

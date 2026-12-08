@@ -249,7 +249,7 @@ export async function createOrOpenRajasthanDemo(): Promise<string> {
     {
       trip_id: trip.id,
       actor_name: "Neha",
-      action_text: "joined the trip on Day 4 (excluded from Day 1–2 costs)",
+      action_text: "joined the trip on Day 4 (excluded from Day 1–3 costs)",
     },
   ]);
 
